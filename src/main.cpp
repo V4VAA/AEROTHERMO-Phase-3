@@ -22,13 +22,17 @@ int main()
         {2, 75.0, 1250.0, -0.25, 0.0, 1000.0, 1.0, 0.1}
     };
 
-    const filesystem::path data_dir = "data";
-    error_code directory_error;
-    filesystem::create_directories(data_dir, directory_error);
-    if (directory_error)
+    const filesystem::path trajectory_dir = "data/trajectory";
+    const filesystem::path heating_dir = "data/heating";
+    for (const auto& directory : {trajectory_dir, heating_dir})
     {
-        cerr << "Could not create data directory: " << directory_error.message() << '\n';
-        return 1;
+        error_code directory_error;
+        filesystem::create_directories(directory, directory_error);
+        if (directory_error)
+        {
+            cerr << "Could not create " << directory << ": " << directory_error.message() << '\n';
+            return 1;
+        }
     }
 
     ofstream results("results.csv");
@@ -54,7 +58,7 @@ int main()
         const double rnose = inputs[7];
 
         const string case_id = to_string(case_number);
-        const filesystem::path trajectory_path = data_dir / ("trajectory_" + case_id + ".csv");
+        const filesystem::path trajectory_path = trajectory_dir / ("trajectory_" + case_id + ".csv");
         ofstream trajectory_file(trajectory_path);
         if (!trajectory_file)
         {
@@ -77,19 +81,19 @@ int main()
 
         cout << "\nCase " <<  case_number << "trajectory sim done \n"<< endl;
 
-        const filesystem::path pesst_path = data_dir / ("pesst_" + case_id + ".txt");
-        ofstream pesst(pesst_path);
-        if (!pesst)
+        const filesystem::path heating_path = heating_dir / ("heating_" + case_id + ".txt");
+        ofstream heating_file(heating_path);
+        if (!heating_file)
         {
-            cerr << "Could not open " << pesst_path << '\n';
+            cerr << "Could not open " << heating_path << '\n';
             return 1;
         }
 
-        const vector<double> aeroheating = heating(history, rnose, pesst);
-        pesst.close();
-        if (!pesst)
+        const vector<double> aeroheating = heating(history, rnose, heating_file);
+        heating_file.close();
+        if (!heating_file)
         {
-            cerr << "Could not finish writing " << pesst_path << '\n';
+            cerr << "Could not finish writing " << heating_path << '\n';
             return 1;
         }
         results << case_number << ',' << type << ',' << aeroheating[0] << ',' << aeroheating[1] << ',' << aeroheating[2] << '\n';

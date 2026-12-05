@@ -24,8 +24,9 @@ metres per second, radians for both angles, kilograms, square metres, and
 metres for the nose radius, respectively.
 
 The command builds an optimized x64 executable and writes one trajectory CSV
-(`data/trajectory_1.csv`, etc.) and one PESST-FD `short` input file
-(`data/pesst_1.txt`, etc.) per case. File numbers follow the order in `cases`,
+(`data/trajectory/trajectory_1.csv`, etc.) and one heating data file in the
+PESST-FD `short` format (`data/heating/heating_1.txt`, etc.) per case. File
+numbers follow the order in `cases`,
 and rerunning replaces the files for those case numbers. `results.csv` reports
 peak stagnation-point convective heat flux, time of peak, and integrated heat
 load for each case.
