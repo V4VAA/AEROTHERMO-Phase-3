@@ -11,7 +11,7 @@ vector<double> aerodynamics(int type, double epsilon, double AoA)
 
     if (type == 1)
     {
-        aero.AeroEllipsoid(epsilon, AoA);
+        aero.AeroEllipsoid(epsilon, AoA * 180.0 / pi);
     }
     else
     {
