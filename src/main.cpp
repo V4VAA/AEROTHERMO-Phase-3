@@ -1,6 +1,8 @@
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <vector>
 
 #include "trajectory.h"
@@ -20,16 +22,23 @@ int main()
         {2, 75.0, 1250.0, -0.25, 0.0, 1000.0, 1.0, 0.1}
     };
 
-    ofstream results("results.csv");
-    ofstream histories("trajectory.csv");
-    if (!results || !histories)
+    const filesystem::path data_dir = "data";
+    error_code directory_error;
+    filesystem::create_directories(data_dir, directory_error);
+    if (directory_error)
     {
-        cerr << "Could not open output files\n";
+        cerr << "Could not create data directory: " << directory_error.message() << '\n';
+        return 1;
+    }
+
+    ofstream results("results.csv");
+    if (!results)
+    {
+        cerr << "Could not open results.csv\n";
         return 1;
     }
 
     results << setprecision(12) << "case,type,peak_heat_flux_W_m2,peak_time_s,heat_load_J_m2\n";
-    histories << setprecision(12) << "case,time_s,V_m_s,gamma_rad,h_m\n";
 
     int case_number = 0;
     for (const auto& inputs : cases)
@@ -44,15 +53,45 @@ int main()
         const double Sref = inputs[6];
         const double rnose = inputs[7];
 
+        const string case_id = to_string(case_number);
+        const filesystem::path trajectory_path = data_dir / ("trajectory_" + case_id + ".csv");
+        ofstream trajectory_file(trajectory_path);
+        if (!trajectory_file)
+        {
+            cerr << "Could not open " << trajectory_path << '\n';
+            return 1;
+        }
+
         const vector<vector<double>> history = trajectory(type, h0, V0, gamma0, AoA, m, Sref);
+        trajectory_file << setprecision(12) << "case,time_s,V_m_s,gamma_rad,h_m\n";
         for (const auto& state : history)
         {
-            histories << case_number << ',' << state[0] << ',' << state[1] << ',' << state[2] << ',' << state[3] << '\n';
+            trajectory_file << case_number << ',' << state[0] << ',' << state[1] << ',' << state[2] << ',' << state[3] << '\n';
+        }
+        trajectory_file.close();
+        if (!trajectory_file)
+        {
+            cerr << "Could not finish writing " << trajectory_path << '\n';
+            return 1;
         }
 
         cout << "\nCase " <<  case_number << "trajectory sim done \n"<< endl;
 
-        const vector<double> aeroheating = heating(history, rnose);
+        const filesystem::path pesst_path = data_dir / ("pesst_" + case_id + ".txt");
+        ofstream pesst(pesst_path);
+        if (!pesst)
+        {
+            cerr << "Could not open " << pesst_path << '\n';
+            return 1;
+        }
+
+        const vector<double> aeroheating = heating(history, rnose, pesst);
+        pesst.close();
+        if (!pesst)
+        {
+            cerr << "Could not finish writing " << pesst_path << '\n';
+            return 1;
+        }
         results << case_number << ',' << type << ',' << aeroheating[0] << ',' << aeroheating[1] << ',' << aeroheating[2] << '\n';
 
         cout << "Case " <<  case_number << "heating sim done \n"<< endl;

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
+#include <ostream>
 #include "EquilFlow.h"
 #include "normal_shock.h"
 #include "std_atmosphere.h"
@@ -13,7 +15,7 @@ static double stagnationPressure(const NormalShockState& shock)
     return shock.P * pow(1.0 + 0.5 * (shock.gamma - 1.0) * shock.M * shock.M, shock.gamma / (shock.gamma - 1.0));
 }
 
-vector<double> heating(const vector<vector<double>>& history, double rnose)
+vector<double> heating(const vector<vector<double>>& history, double rnose, ostream& pesst)
 {
     const double T_w = 300.0; //cold wall assumption
     const double mu_w = 1.458e-6 * pow(T_w, 1.5) / (T_w + 110.4);
@@ -25,9 +27,10 @@ vector<double> heating(const vector<vector<double>>& history, double rnose)
     double prev_t = 0.0;
     bool first = true;
     NormalShockState shock{};
-    double P_e = 0.0;
     double rho_e = 0.0;
     double FayRiddell = 0.0;
+
+    pesst << " Time(s)     rho(kg/m3)    Pe (N/m2)    V (m/s)     qdot(W/m2)        J (J/m2)\n" << setprecision(12);
 
     for (const auto& state : history)
     {
@@ -43,10 +46,10 @@ vector<double> heating(const vector<vector<double>>& history, double rnose)
         //Normal shock updates
         const double prevShockT = shock.lastT;
         updateNormalShock(P_inf, atmosphere[1], rho_inf, V, M, t, shock);
+        const double P_e = stagnationPressure(shock);
         if (shock.lastT >= 0.0 && shock.lastT != prevShockT)
         {
             EquilFlow air("E10");
-            P_e = stagnationPressure(shock);
             const double h_e = shock.h + 0.5 * shock.V * shock.V;
             air.Composition(2, P_e, h_e / 1000.0);
             rho_e = air.mix.rho;
@@ -82,6 +85,7 @@ vector<double> heating(const vector<vector<double>>& history, double rnose)
             peak_time = t;
         }
         if (!first) {heat_load += 0.5 * (prev_q + q) * (t - prev_t);}
+        pesst << t << ' ' << rho_inf << ' ' << P_e << ' ' << V << ' ' << q << ' ' << heat_load << '\n';
         prev_q = q;
         prev_t = t;
         first = false;

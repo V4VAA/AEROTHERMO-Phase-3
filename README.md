@@ -23,9 +23,12 @@ Use type 1 for the ellipsoid or type 2 for the biparabolic body. Use metres,
 metres per second, radians for both angles, kilograms, square metres, and
 metres for the nose radius, respectively.
 
-The command builds an optimized x64 executable and writes `trajectory.csv`
-and `results.csv`. The latter reports peak stagnation-point convective heat
-flux, time of peak, and integrated heat load for each case.
+The command builds an optimized x64 executable and writes one trajectory CSV
+(`data/trajectory_1.csv`, etc.) and one PESST-FD `short` input file
+(`data/pesst_1.txt`, etc.) per case. File numbers follow the order in `cases`,
+and rerunning replaces the files for those case numbers. `results.csv` reports
+peak stagnation-point convective heat flux, time of peak, and integrated heat
+load for each case.
 
 To rerun an existing build from the repository root, use
 `.\build\AE4080.exe`. EquilFlow reads its gas and species data relative to that
