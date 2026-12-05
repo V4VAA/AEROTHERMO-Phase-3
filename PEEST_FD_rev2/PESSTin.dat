@@ -1,0 +1,49 @@
+PESST Main Input File v3.0
+Enter a descriptive jobname:
+Bipara_CC
+Enter the name of the POST trajectory data file: FN
+.\biparabolic\bipara.txt
+Enter Post File Format: post_type  ('long' or 'short')
+short 
+Enter 1 for Earth, 2 for Mars: iplanet
+1
+Enter vehicle nose radius, (m): rnose
+0.0508
+Calculation Option: (1) Approximate solution, or (2) CMA solution (disabled)
+1
+Enter 1 for single run at TPS initial guess, 2 for sizing: (remove this for v2.0.1)
+2
+Initial Temperature of TPS and Backup materials (C) and radiation sink Temperature (K)
+24.85    200.0
+Bondline Temperature Criteria (C)
+250
+Input Multiplier on Heat flux (1.0 would be nominal)
+1.0
+Input Recession threshold Temperature (K) (for Finite Difference Calculations, option 1)
+1750.0     
+Enter Material Layer Name followed by thickness (cm), end input with 'end    0.000'
+Fake_PICA          6.0
+M55J_RS3         0.0254 
+Ti_6Al_4V_hc_2   1.905
+M55J_RS3         0.0254       
+end           0.000
+Enter layer number to be sized:
+1
+Enter Maximum Grid size (cm) (for calculation option 1)
+0.10
+Enter the time step (dt) for the calculation ( > 5 sec not recommended)
+.5
+Enter the desired output print interval in seconds, 0.0 to supress output, is also dtmax
+1.0
+Enter convergence criteria (in °C)
+.250
+Enter relaxation factor, lamda
+1.0
+Enter maximum iterations allowed
+25.0
+**************************************
+CMA Input -- CMA Input file name (CMA has been disabled)
+fake.inp
+
+
+
