@@ -2,5 +2,5 @@
 
 #include <vector>
 
-//AoA is in radians. M <= 1 uses the no-shock approximation.
-std::vector<double> aerodynamics(int type, double P, double T, double rho, double V, double M, double AoA);
+//AoA is in radians. Epsilon is the freestream to post-shock density ratio.
+std::vector<double> aerodynamics(int type, double epsilon, double AoA);

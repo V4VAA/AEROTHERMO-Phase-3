@@ -1,5 +1,6 @@
 #include "heating.h"
 
+#include <algorithm>
 #include <cmath>
 #include "EquilFlow.h"
 #include "normal_shock.h"
@@ -7,10 +8,9 @@
 
 using namespace std;
 
-static double stagnationPressure(const NormalShockState& postShock, double gamma)
+static double stagnationPressure(const NormalShockState& shock)
 {
-    const double M2_squared = postShock.rho * postShock.V * postShock.V / (gamma * postShock.P);
-    return postShock.P * pow(1.0 + 0.5 * (gamma - 1.0) * M2_squared, gamma / (gamma - 1.0));
+    return shock.P * pow(1.0 + 0.5 * (shock.gamma - 1.0) * shock.M * shock.M, shock.gamma / (shock.gamma - 1.0));
 }
 
 vector<double> heating(const vector<vector<double>>& history, double rnose)
@@ -24,6 +24,10 @@ vector<double> heating(const vector<vector<double>>& history, double rnose)
     double prev_q = 0.0;
     double prev_t = 0.0;
     bool first = true;
+    NormalShockState shock{};
+    double P_e = 0.0;
+    double rho_e = 0.0;
+    double FayRiddell = 0.0;
 
     for (const auto& state : history)
     {
@@ -32,22 +36,20 @@ vector<double> heating(const vector<vector<double>>& history, double rnose)
         const double h = state[3];
 
         const vector<double> atmosphere = std_atmosphere(h < 0.0 ? 0.0 : h, 0.0);
+        const double P_inf = atmosphere[0];
         const double rho_inf = atmosphere[3];
         const double M = V / atmosphere[5];
 
-        double q = 0.0;
-        if (M >= eqlibMach)
+        //Normal shock updates
+        const double prevShockT = shock.lastT;
+        updateNormalShock(P_inf, atmosphere[1], rho_inf, V, M, t, shock);
+        if (shock.lastT >= 0.0 && shock.lastT != prevShockT)
         {
-            const double P_inf = atmosphere[0];
-            const double T_inf = atmosphere[1];
             EquilFlow air("E10");
-            air.NormalShock(P_inf, T_inf, V);
-            const NormalShockState postShock = {air.mix.P, air.mix.T, air.mix.rho, air.mix.U2};
-
-            const double P_e = stagnationPressure(postShock, air.mix.gamma);
-            const double h_e = 1000.0 * air.mix.h + 0.5 * postShock.V * postShock.V;
+            P_e = stagnationPressure(shock);
+            const double h_e = shock.h + 0.5 * shock.V * shock.V;
             air.Composition(2, P_e, h_e / 1000.0);
-            const double rho_e = air.mix.rho;
+            rho_e = air.mix.rho;
             const double mu_e = air.mix.mu;
             const double Pr_e = air.mix.Pr;
 
@@ -55,9 +57,18 @@ vector<double> heating(const vector<vector<double>>& history, double rnose)
             const double rho_w = air.mix.rho;
             const double h_w = 1000.0 * air.mix.h;
 
+            //constant when shock is not updated
+            FayRiddell = 0.763 * pow(Pr_e, -0.6) * pow(rho_w * mu_w, 0.1) * pow(rho_e * mu_e, 0.4) * (h_e - h_w);
+        }
+        
+        //Stagnation point heating
+        double q = 0.0;
+        if (shock.lastT >= 0.0 && M >= 5.0)
+        {
             //Stagnation point heating with Fay-Riddell
-            const double grad_u_e = sqrt(2.0 * (P_e - P_inf) / rho_e) / rnose;
-            q = 0.763 * pow(Pr_e, -0.6) * pow(rho_w * mu_w, 0.1) * pow(rho_e * mu_e, 0.4) * sqrt(grad_u_e) * (h_e - h_w);
+            const double pressureDrop = max(P_e - P_inf, 0.0);
+            const double grad_u_e = sqrt(2.0 * pressureDrop / rho_e) / rnose;
+            q = FayRiddell * sqrt(grad_u_e);
         }
         else if (M >= 1.2)
         {
