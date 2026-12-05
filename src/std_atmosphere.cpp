@@ -91,7 +91,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
 
     }
@@ -107,7 +107,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (h_geo < 32000.0)
@@ -122,7 +122,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (h_geo < 47000.0)
@@ -137,7 +137,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (h_geo < 51000.0)
@@ -152,7 +152,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (h_geo < 71000.0)
@@ -167,7 +167,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (z <= 86000.0)
@@ -182,7 +182,7 @@ vector<double> std_atmosphere(double z, double M)
         P = Pressure(Pi, Tm_i, Tm, Li, hi_geo, h_geo);
         rho = Density(P, T);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (z < 100000.0)
@@ -202,7 +202,7 @@ vector<double> std_atmosphere(double z, double M)
         P = UpperPressure(Pi, Tm_i, Tm, Li, zi, z, molecularWeight);
         rho = UpperDensity(Pi, T_i, Tm_i, Tm, Li, zi, z, molecularWeight);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (z < 110000.0)
@@ -222,7 +222,7 @@ vector<double> std_atmosphere(double z, double M)
         P = UpperPressure(Pi, Tm_i, Tm, Li, zi, z, molecularWeight);
         rho = UpperDensity(Pi, T_i, Tm_i, Tm, Li, zi, z, molecularWeight);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else if (z < 120000.0)
@@ -242,7 +242,7 @@ vector<double> std_atmosphere(double z, double M)
         P = UpperPressure(Pi, Tm_i, Tm, Li, zi, z, molecularWeight);
         rho = UpperDensity(Pi, T_i, Tm_i, Tm, Li, zi, z, molecularWeight);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
     else
@@ -262,7 +262,7 @@ vector<double> std_atmosphere(double z, double M)
         P = UpperPressure(Pi, Tm_i, Tm, Li, zi, z, molecularWeight);
         rho = UpperDensity(Pi, T_i, Tm_i, Tm, Li, zi, z, molecularWeight);
 
-        air.Composition(1, T, P);
+        //air.Composition(1, T, P);
         ///h = air.mix.h;
     }
 
