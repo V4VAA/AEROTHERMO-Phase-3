@@ -3,7 +3,6 @@
 /.vs/
 
 # Generated program output
-/*.csv
 /jacobi_out.dat
 /data/parallel_timeout_sweep
 /analysis

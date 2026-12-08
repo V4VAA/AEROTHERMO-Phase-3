@@ -31,9 +31,14 @@ vector<double> heating(const vector<vector<double>>& history, double rnose, ostr
 
     for (const auto& state : history)
     {
-        const double t = state[0], V = state[1], h = state[3];
+        const double t = state[0]; 
+        const double V = state[1];
+        const double h = state[3];
+
         const vector<double> atm = std_atmosphere(h < 0.0 ? 0.0 : h, 0.0);
-        const double P_inf = atm[0], rho_inf = atm[3], M = V / atm[5];
+        const double P_inf = atm[0];
+        const double rho_inf = atm[3];
+        const double M = V / atm[5];
 
         const double prevShockT = shock.lastT;
         updateNormalShock(P_inf, atm[1], rho_inf, V, M, t, shock);
@@ -44,8 +49,10 @@ vector<double> heating(const vector<vector<double>>& history, double rnose, ostr
             const double h_e = shock.h + 0.5 * shock.V * shock.V;
             air.Composition(2, P_e, h_e / 1000.0);
             rho_e = air.mix.rho;
-            const double mu_e = air.mix.mu, Pr_e = air.mix.Pr;
+            const double mu_e = air.mix.mu;
+            const double Pr_e = air.mix.Pr;
             air.Composition(1, T_w, P_e);
+
             FayRiddell = 0.763 * pow(Pr_e, -0.6) * pow(air.mix.rho * mu_w, 0.1) * pow(rho_e * mu_e, 0.4) * (h_e - 1000.0 * air.mix.h);
         }
 
@@ -59,21 +66,37 @@ vector<double> heating(const vector<vector<double>>& history, double rnose, ostr
             q = 1.74153e-4 * sqrt(rho_inf / rnose) * pow(V, 3);
         }
 
-        if (first || q > peak) { peak = q; peak_time = t; }
-        if (!first) { heat_load += 0.5 * (prev_q + q) * (t - prev_t); }
+        if (first || q > peak)
+        {
+            peak = q;
+            peak_time = t;
+        }
+        if (!first)
+        {
+            heat_load += 0.5 * (prev_q + q) * (t - prev_t);
+        }
         pesst << t << ' ' << rho_inf << ' ' << P_e << ' ' << V << ' ' << q << ' ' << heat_load << '\n';
-        prev_q = q; prev_t = t; first = false;
+        prev_q = q;
+        prev_t = t;
+        first = false;
     }
 
     return {peak, peak_time, heat_load};
 }
 
-vector<double> refTempHeating(const vector<vector<double>>& history, int type, double AoA, double rnose,
-                              const string& caseName, ostream& pesst)
+vector<double> refTempHeating(const vector<vector<double>>& history, int type, double AoA, double rnose, const string& caseName, ostream& pesst)
 {
     const double T_w = 300.0, Pr_cpg = 0.71, cp = gamma_cpg * Rair / (gamma_cpg - 1.0);
     const double theta_deg = effectiveDeflectionDeg(type, AoA);
-    const double s = (type == 1) ? 0.952379 + rnose * (0.5 * pi - 40.6 * pi / 180.0) : 1.010363; // running length to X = 0.875 m
+    double s;
+    if (type == 1)
+    {
+        s = 0.952379 + rnose * (0.5 * pi - 40.6 * pi / 180.0);
+    }
+    else
+    {
+        s = 1.010363;
+    }
 
     double peak = 0.0, peak_time = 0.0, heat_load = 0.0, prev_q = 0.0, prev_t = 0.0, q_eval = 0.0;
     bool first = true;
@@ -84,9 +107,13 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
 
     for (const auto& state : history)
     {
-        const double t = state[0], V = state[1], h = state[3];
+        const double t = state[0];
+        const double V = state[1];
+        const double h = state[3];
         const vector<double> atm = std_atmosphere(h < 0.0 ? 0.0 : h, 0.0);
-        const double M = V / atm[5], prevShockT = shock.lastT;
+        const double M = V / atm[5];
+        const double prevShockT = shock.lastT;
+
         updateObliqueShock(atm[0], atm[1], atm[3], V, M, theta_deg, t, caseName, shock);
 
         const bool eq = (M >= 5.0);
@@ -100,10 +127,12 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
                 h_w = 1000.0 * air.mix.h;
             }
 
-            // Use the post-shock boundary-layer edge Mach number for transition.
             const double log10_Re_T = 6.421 * exp(1.209e-4 * pow(shock.M, 2.641));
             bool turb = false;
-            double rho_s = 0.0, mu_s = 0.0, Pr_s = eq ? shock.Pr : Pr_cpg, h_r = shock.h;
+            double rho_s = 0.0;
+            double mu_s = 0.0; 
+            double Pr_s = eq ? shock.Pr : Pr_cpg;
+            double h_r = shock.h;
             q_eval = 0.0;
 
             for (int pass = 0; pass < 2; ++pass)
@@ -116,8 +145,8 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
                     {
                         air.Composition(2, shock.P, h_s / 1000.0);
                         rho_s = air.mix.rho;
-                        mu_s = (isfinite(air.mix.mu) && air.mix.mu > 0.0) ? air.mix.mu : sutherland(max(air.mix.T, T_w));
-                        Pr_s = (isfinite(air.mix.Pr) && air.mix.Pr > 0.0) ? air.mix.Pr : Pr_cpg;
+                        mu_s = air.mix.mu;
+                        Pr_s = air.mix.Pr;
                     }
                     else
                     {
@@ -127,19 +156,41 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
                         Pr_s = Pr_cpg;
                     }
                 }
-                const double Re = (rho_s > 0.0 && mu_s > 0.0) ? rho_s * shock.V * s / mu_s : 0.0;
-                if (!turb && Re > 0.0 && log10(Re) >= log10_Re_T) { turb = true; continue; }
-                const double C_H = (Re > 0.0) ? (turb ? 1.15 * 0.0296 / pow(Re, 0.2) : sqrt(3.0) * 0.332 / sqrt(Re)) / pow(Pr_s, 2.0 / 3.0) : 0.0;
-                q_eval = (h_r > h_w && isfinite(C_H)) ? rho_s * shock.V * C_H * (h_r - h_w) : 0.0;
+                const double Re = rho_s * shock.V * s / mu_s;
+                if (!turb && log10(Re) >= log10_Re_T)
+                {
+                    turb = true; 
+                    continue;
+                }
+                double C_H;
+                if (turb)
+                {
+                    C_H = sqrt(2.0) * 0.0296 / pow(Re, 0.2) / pow(Pr_s, 2.0 / 3.0);
+                }
+                else
+                {
+                    C_H = sqrt(3.0) * 0.332 / sqrt(Re) / pow(Pr_s, 2.0 / 3.0);
+                }
+
+                q_eval = rho_s * shock.V * C_H * (h_r - h_w);
                 break;
             }
         }
 
         const double q = (shock.attached && (eq || M >= 1.2)) ? q_eval : 0.0;
-        if (first || q > peak) { peak = q; peak_time = t; }
-        if (!first) { heat_load += 0.5 * (prev_q + q) * (t - prev_t); }
+        if (first || q > peak) 
+        { 
+            peak = q; 
+            peak_time = t;
+        }
+        if (!first)
+        { 
+            heat_load += 0.5 * (prev_q + q) * (t - prev_t);
+        }
         pesst << t << ' ' << atm[3] << ' ' << shock.P << ' ' << V << ' ' << q << ' ' << heat_load << '\n';
-        prev_q = q; prev_t = t; first = false;
+        prev_q = q;
+        prev_t = t;
+        first = false;
     }
 
     return {peak, peak_time, heat_load};
