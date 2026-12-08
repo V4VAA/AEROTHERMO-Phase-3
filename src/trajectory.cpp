@@ -10,7 +10,7 @@ using namespace std;
 constexpr double R_earth = 6371000.0;
 constexpr double g_0 = 9.80665;
 
-static vector<double> updateAerodynamics(int type, double V, double h, double AoA, double t, NormalShockState& shock)
+static AerodynamicCoefficients updateAerodynamics(int type, double V, double h, double AoA, double t, NormalShockState& shock)
 {
     const vector<double> atmosphere = std_atmosphere(h, 0.0);
     const double M = V / atmosphere[5];
@@ -48,9 +48,7 @@ vector<vector<double>> trajectory(int type, double h0, double V0, double gamma0,
 
     while (h > 0.0)
     {
-        const vector<double> coeffs = updateAerodynamics(type, V, h, AoA, t, shock);
-        const double CL = coeffs[2];
-        const double CD = coeffs[3];
+        const auto [CL, CD] = updateAerodynamics(type, V, h, AoA, t, shock);
 
         //RK4 integration
         double k1, k2, k3, k4;

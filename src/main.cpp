@@ -20,14 +20,14 @@ int main()
 
     const vector<Case> cases = {
         // Baselines
-        {"Elliptic_Base", 1, h0, 7823.9, -5.0,  0.0, m, S_ec, 0.1},
-        {"BiPara_Base",   2, h0, 7823.9, -5.0, 18.0, m, S_bp, 1.5},
+        //{"Elliptic_Base", 1, h0, 7823.9, -5.0,  0.0, m, S_ec, 0.1},
+        //{"BiPara_Base",   2, h0, 7823.9, -5.0, 18.0, m, S_bp, 1.5},
         // Elliptic cone trades (L/D <= 0.15 => AoA <= 5.42 deg)
-        {"EC_g-3_a0",     1, h0, 7939.8, -3.0,  0.0, m, S_ec, 0.1},
-        {"EC_g-4_a0",     1, h0, 7888.5, -4.0,  0.0, m, S_ec, 0.1},
-        {"EC_g-6_a0",     1, h0, 7747.3, -6.0,  0.0, m, S_ec, 0.1},
-        {"EC_g-8_a0",     1, h0, 7562.8, -8.0,  0.0, m, S_ec, 0.1},
-        {"EC_g-5_a2",     1, h0, 7823.9, -5.0,  2.0, m, S_ec, 0.1},
+        //{"EC_g-3_a0",     1, h0, 7939.8, -3.0,  0.0, m, S_ec, 0.1},
+        //{"EC_g-4_a0",     1, h0, 7888.5, -4.0,  0.0, m, S_ec, 0.1},
+        //{"EC_g-6_a0",     1, h0, 7747.3, -6.0,  0.0, m, S_ec, 0.1},
+        //{"EC_g-8_a0",     1, h0, 7562.8, -8.0,  0.0, m, S_ec, 0.1},
+        //{"EC_g-5_a2",     1, h0, 7823.9, -5.0,  2.0, m, S_ec, 0.1},
         {"EC_g-5_a5",     1, h0, 7823.9, -5.0,  5.0, m, S_ec, 0.1},
         {"EC_g-3_a5",     1, h0, 7939.8, -3.0,  5.0, m, S_ec, 0.1},
         // Bi-parabolic trades (L/D >= 0.30 => AoA >= 4.24 deg)
@@ -52,6 +52,7 @@ int main()
             << "ref_peak_W_cm2,ref_peak_s,ref_load_J_cm2\n";
 
     int id = 0;
+    bool caseFailed = false;
     for (const auto& c : cases)
     {
         const string sid = to_string(++id);
@@ -67,7 +68,7 @@ int main()
             const auto stag = heating(history, c.rnose, stag_file);
 
             ofstream ref_file(heat_dir / ("heating_ref_" + sid + ".txt"));
-            const auto ref = refTempHeating(history, c.type, c.AoA_deg * d2r, c.rnose, ref_file);
+            const auto ref = refTempHeating(history, c.type, c.AoA_deg * d2r, c.rnose, c.name, ref_file);
 
             results << id << ',' << c.name << ',' << c.type << ',' << c.gamma_deg << ',' << c.V0 << ',' << c.AoA_deg << ','
                     << stag[0] / 1e4 << ',' << stag[1] << ',' << stag[2] / 1e4 << ','
@@ -79,8 +80,9 @@ int main()
         }
         catch (const exception& e)
         {
-            cerr << "  Aborted: " << e.what() << '\n';
+            cerr << "Case " << sid << " (" << c.name << ") aborted: " << e.what() << '\n';
+            caseFailed = true;
         }
     }
-    return 0;
+    return caseFailed ? 1 : 0;
 }

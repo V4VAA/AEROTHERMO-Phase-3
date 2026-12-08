@@ -68,7 +68,8 @@ vector<double> heating(const vector<vector<double>>& history, double rnose, ostr
     return {peak, peak_time, heat_load};
 }
 
-vector<double> refTempHeating(const vector<vector<double>>& history, int type, double AoA, double rnose, ostream& pesst)
+vector<double> refTempHeating(const vector<vector<double>>& history, int type, double AoA, double rnose,
+                              const string& caseName, ostream& pesst)
 {
     const double T_w = 300.0, Pr_cpg = 0.71, cp = gamma_cpg * Rair / (gamma_cpg - 1.0);
     const double theta_deg = effectiveDeflectionDeg(type, AoA);
@@ -86,7 +87,7 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
         const double t = state[0], V = state[1], h = state[3];
         const vector<double> atm = std_atmosphere(h < 0.0 ? 0.0 : h, 0.0);
         const double M = V / atm[5], prevShockT = shock.lastT;
-        updateObliqueShock(atm[0], atm[1], atm[3], V, M, theta_deg, t, shock);
+        updateObliqueShock(atm[0], atm[1], atm[3], V, M, theta_deg, t, caseName, shock);
 
         const bool eq = (M >= 5.0);
         const bool eval = shock.attached && (eq ? (shock.lastT >= 0.0 && shock.lastT != prevShockT) : (M >= 1.2));
@@ -99,6 +100,8 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
                 h_w = 1000.0 * air.mix.h;
             }
 
+            // Use the post-shock boundary-layer edge Mach number for transition.
+            const double log10_Re_T = 6.421 * exp(1.209e-4 * pow(shock.M, 2.641));
             bool turb = false;
             double rho_s = 0.0, mu_s = 0.0, Pr_s = eq ? shock.Pr : Pr_cpg, h_r = shock.h;
             q_eval = 0.0;
@@ -125,7 +128,7 @@ vector<double> refTempHeating(const vector<vector<double>>& history, int type, d
                     }
                 }
                 const double Re = (rho_s > 0.0 && mu_s > 0.0) ? rho_s * shock.V * s / mu_s : 0.0;
-                if (!turb && Re >= 1.0e6) { turb = true; continue; }
+                if (!turb && Re > 0.0 && log10(Re) >= log10_Re_T) { turb = true; continue; }
                 const double C_H = (Re > 0.0) ? (turb ? 1.15 * 0.0296 / pow(Re, 0.2) : sqrt(3.0) * 0.332 / sqrt(Re)) / pow(Pr_s, 2.0 / 3.0) : 0.0;
                 q_eval = (h_r > h_w && isfinite(C_H)) ? rho_s * shock.V * C_H * (h_r - h_w) : 0.0;
                 break;

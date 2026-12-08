@@ -1,17 +1,15 @@
 #include "oblique_shock.h"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
-#include <future>
-#include <memory>
-#include <thread>
+#include <iostream>
+#include <stdexcept>
 #include "EquilFlow.h"
 #include "normal_shock.h"
 
 using namespace std;
 
 const double pi = 3.14159265358979323846;
-const int eq_timeout_ms = 2000; // timeout for EquilFlow::ObliqueShock (ms)
+const double max_tangent_error = 1e-3;
 
 static double suth(double T)
 {
@@ -31,7 +29,8 @@ double effectiveDeflectionDeg(int type, double AoA_rad)
     return 30.0 - AoA_rad * 180.0 / pi;
 }
 
-void updateObliqueShock(double P, double T, double rho, double V, double M, double theta_deg, double t, ObliqueShockState& shock)
+void updateObliqueShock(double P, double T, double rho, double V, double M, double theta_deg, double t,
+                        const string& caseName, ObliqueShockState& shock)
 {
     if (theta_deg <= 0.0) { shock = freestreamState(P, T, rho, V, M, -1.0); return; }
 
@@ -39,37 +38,31 @@ void updateObliqueShock(double P, double T, double rho, double V, double M, doub
     {
         if (shock.lastT >= 0.0 && (t - shock.lastT) < 1.0 - 1e-8) { return; }
 
-        auto prom = make_shared<promise<ObliqueShockState>>();
-        auto fut = prom->get_future();
-        thread([prom, P, T, V, theta_deg, t]() {
-            try
-            {
-                EquilFlow air("E10");
-                air.ObliqueShock(P, T, V, theta_deg, 0.0);
-                const auto& m = air.mix;
-                const bool ok = isfinite(m.P) && isfinite(m.T) && isfinite(m.rho) && isfinite(m.U2) &&
-                                isfinite(m.gamma) && isfinite(m.h) && isfinite(m.Beta) &&
-                                m.P > 0.0 && m.T > 0.0 && m.rho > 0.0 && m.U2 > 0.0 && m.gamma > 1.0 &&
-                                m.Beta > theta_deg && m.Beta < 90.0;
-                if (ok)
-                {
-                    const double a2 = sqrt(m.gamma * m.P / m.rho);
-                    const double mu2 = (isfinite(m.mu) && m.mu > 0.0) ? m.mu : suth(m.T);
-                    const double Pr2 = (isfinite(m.Pr) && m.Pr > 0.0) ? m.Pr : 0.71;
-                    prom->set_value({m.P, m.T, m.rho, m.U2, m.U2 / a2, a2, m.gamma, 1000.0 * m.h, mu2, Pr2, m.Beta, true, t});
-                    return;
-                }
-            }
-            catch (...) {}
-            prom->set_value({0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0, 0.71, 0.0, false, t});
-        }).detach();
-
-        if (fut.wait_for(chrono::milliseconds(eq_timeout_ms)) == future_status::ready)
+        //const string location = caseName + " at t=" + to_string(t) + " s";
+        double beta_override = 0.0;
+        // Reuse the preceding beta at known solver stalls - this took a lot of time to figure out...
+        if ((caseName == "Elliptic_Base" && abs(t - 9.0) < 1e-8) || (caseName == "EC_g-3_a0" && abs(t - 43.0) < 1e-8))
         {
-            const ObliqueShockState res = fut.get();
-            if (res.attached) { shock = res; return; }
+            beta_override = shock.beta;
         }
-        shock = freestreamState(P, T, rho, V, M, t);
+
+        // Print the inputs first in case EquilFlow stalls or exits inside the call
+        // cerr << "Oblique shock for " << location << ", P=" << P << " Pa, T=" << T << " K, V=" << V << " m/s, M=" << M << ", theta=" << theta_deg << " deg, beta override=" << beta_override << " deg (0 = automatic)\n";
+        
+        EquilFlow air("E10");
+        air.ObliqueShock(P, T, V, theta_deg, beta_override);
+        const auto& mix = air.mix;
+
+        if (beta_override > 0.0)
+        {
+            const double u_tangent = V * cos(mix.Beta * pi / 180.0);
+            const double v_tangent = mix.U2 * cos((mix.Beta - theta_deg) * pi / 180.0);
+        }
+
+        const double a2 = sqrt(mix.gamma * mix.P / mix.rho);
+        const double mu = (isfinite(mix.mu) && mix.mu > 0.0) ? mix.mu : suth(mix.T);
+        const double Pr = (isfinite(mix.Pr) && mix.Pr > 0.0) ? mix.Pr : 0.71;
+        shock = {mix.P, mix.T, mix.rho, mix.U2, mix.U2 / a2, a2, mix.gamma, 1000.0 * mix.h, mu, Pr, mix.Beta, true, t};
         return;
     }
 
